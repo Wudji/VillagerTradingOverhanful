@@ -183,6 +183,8 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
 
         int footerY = topPos + HEADER_HEIGHT + MAX_OFFER_BUTTONS * ROW_HEIGHT + 2;
         graphics.drawString(font, Component.translatable("screen.villagertradingoverhanful.offer_count", visibleOffers.isEmpty() ? 0 : scrollRow + 1, Math.min(scrollRow + MAX_OFFER_BUTTONS, visibleOffers.size()), visibleOffers.size()), leftPos + 7, footerY + 8, MUTED_COLOR, false);
+        // 1.21.11 的槽位 tooltip 由各界面自己调 renderTooltip 才有，基类不会代劳
+        renderTooltip(graphics, mouseX, mouseY);
         renderOfferTooltip(graphics, mouseX, mouseY);
     }
 
@@ -689,4 +691,3 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
         }
     }
 }
-
