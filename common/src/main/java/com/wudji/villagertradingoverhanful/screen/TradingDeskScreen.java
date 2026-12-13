@@ -77,8 +77,6 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
     private int pendingDestinationSlot = -1;
     private EditBox amountInput;
     private OfferButton[] offerButtons = new OfferButton[0];
-    private ItemStack tooltipStack;
-    private boolean offerTooltipHovered;
 
     public TradingDeskScreen(MerchantMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -178,20 +176,13 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        tooltipStack = null;
-        offerTooltipHovered = false;
         super.render(graphics, mouseX, mouseY, delta);
         renderResultPreview(graphics);
         drawScrollbar(graphics);
 
         int footerY = topPos + HEADER_HEIGHT + MAX_OFFER_BUTTONS * ROW_HEIGHT + 2;
         graphics.drawString(font, Component.translatable("screen.villagertradingoverhanful.offer_count", visibleOffers.isEmpty() ? 0 : scrollRow + 1, Math.min(scrollRow + MAX_OFFER_BUTTONS, visibleOffers.size()), visibleOffers.size()), leftPos + 7, footerY + 8, MUTED_COLOR, false);
-
-        if (tooltipStack != null) {
-            graphics.renderTooltip(font, tooltipStack, mouseX, mouseY);
-        } else if (offerTooltipHovered) {
-            graphics.renderTooltip(font, Component.translatable("screen.villagertradingoverhanful.offer_tooltip"), mouseX, mouseY);
-        }
+        renderOfferTooltip(graphics, mouseX, mouseY);
     }
 
     @Override
@@ -321,11 +312,33 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         blit(graphics, favorite ? FAVORITE_STAR : FAVORITE_STAR_EMPTY, x + width - 18, y + 4, 0, 0, 16, 16, 16, 16);
+    }
 
-        if (hoveredStack != null) {
-            tooltipStack = hoveredStack;
-        } else if (button.isMouseOver(mouseX, mouseY)) {
-            offerTooltipHovered = true;
+    // 交易行的 tooltip 在界面层统一绘制：控件渲染阶段画的提示会被后续控件与面板覆盖
+    private void renderOfferTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        for (OfferButton button : offerButtons) {
+            if (button == null || !button.visible || button.offerIndex < 0) {
+                continue;
+            }
+            MerchantOffer offer = menu.getOffers().get(button.offerIndex);
+            int x = button.getX();
+            int itemY = button.getY() + 4;
+            ItemStack hovered = null;
+            if (isHoveringItem(mouseX, mouseY, x + 5, itemY)) {
+                hovered = offer.getCostA();
+            } else if (!offer.getCostB().isEmpty() && isHoveringItem(mouseX, mouseY, x + 35, itemY)) {
+                hovered = offer.getCostB();
+            } else if (isHoveringItem(mouseX, mouseY, x + 68, itemY)) {
+                hovered = offer.getResult();
+            }
+            if (hovered != null && !hovered.isEmpty()) {
+                graphics.renderTooltip(font, hovered, mouseX, mouseY);
+                return;
+            }
+            if (button.isMouseOver(mouseX, mouseY)) {
+                graphics.renderTooltip(font, Component.translatable("screen.villagertradingoverhanful.offer_tooltip"), mouseX, mouseY);
+                return;
+            }
         }
     }
 
@@ -682,7 +695,5 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
         }
     }
 }
-
-
 
 
