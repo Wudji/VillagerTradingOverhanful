@@ -62,6 +62,9 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
     private static final ResourceLocation EXPERIENCE_TEXTURE = texture("experience_bar_current");
     private static final ResourceLocation TRADE_ARROW_TEXTURE = texture("trade_arrow");
     private static final ResourceLocation TRADE_ARROW_OUT_OF_STOCK_TEXTURE = texture("trade_arrow_out_of_stock");
+    // 原版商人界面的箭头精灵，直接引用原版资源而不是自备一份
+    private static final ResourceLocation VANILLA_TRADE_ARROW_SPRITE = ResourceLocation.withDefaultNamespace("container/villager/trade_arrow");
+    private static final ResourceLocation VANILLA_TRADE_ARROW_OUT_OF_STOCK_SPRITE = ResourceLocation.withDefaultNamespace("container/villager/trade_arrow_out_of_stock");
     private static final ResourceLocation SCROLLER_TEXTURE = texture("scroller");
     private static final ResourceLocation SCROLLER_DISABLED_TEXTURE = texture("scroller_disabled");
     private static final ResourceLocation SCROLLER_BACKGROUND_TEXTURE = texture("scroller_background");
@@ -115,13 +118,21 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
         addRenderableWidget(new VanillaButton(font, rightX + 90, topPos + 66, 75, Component.translatable("screen.villagertradingoverhanful.trade_stack"), button -> beginTrades(TradingDeskPreferences.getBatchLimit())));
 
         amountInput = addRenderableWidget(new EditBox(font, rightX + 11, topPos + 90, 38, 20, Component.translatable("screen.villagertradingoverhanful.amount")));
-        amountInput.setValue("1");
+        amountInput.setValue(Integer.toString(TradingDeskPreferences.getAmount()));
         amountInput.setMaxLength(3);
         amountInput.setHint(Component.translatable("screen.villagertradingoverhanful.amount"));
         amountInput.setTextColor(BUTTON_TEXT_COLOR);
         addRenderableWidget(new VanillaButton(font, rightX + 53, topPos + 90, 22, Component.literal("−"), button -> changeAmount(-1)));
         addRenderableWidget(new VanillaButton(font, rightX + 79, topPos + 90, 22, Component.literal("+"), button -> changeAmount(1)));
         addRenderableWidget(new VanillaButton(font, rightX + 105, topPos + 90, 60, Component.translatable("screen.villagertradingoverhanful.trade_amount"), button -> beginTrades(readAmount())));
+    }
+
+    @Override
+    public void removed() {
+        if (amountInput != null) {
+            TradingDeskPreferences.setAmount(readAmount());
+        }
+        super.removed();
     }
 
     @Override
@@ -144,16 +155,18 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
         for (Slot slot : menu.slots) {
             drawSlot(graphics, leftPos + slot.x - 1, topPos + slot.y - 1);
         }
+        drawTradeArrow(graphics);
+    }
 
-        if (selectedOffer >= 0 && selectedOffer < menu.getOffers().size()) {
-            MerchantOffer offer = menu.getOffers().get(selectedOffer);
-            ResourceLocation arrow = offer.isOutOfStock() ? TRADE_ARROW_OUT_OF_STOCK_TEXTURE : TRADE_ARROW_TEXTURE;
-            Slot secondInputSlot = menu.slots.get(1);
-            Slot resultSlot = menu.slots.get(2);
-            int arrowX = leftPos + (secondInputSlot.x + 16 + resultSlot.x - 10) / 2;
-            int arrowY = topPos + secondInputSlot.y + 3;
-            blit(graphics, arrow, arrowX, arrowY, 0, 0, 10, 9, 10, 9);
-        }
+    // 用原版商人界面的箭头精灵，而不是自备贴图
+    private void drawTradeArrow(GuiGraphics graphics) {
+        Slot secondInputSlot = menu.slots.get(1);
+        Slot resultSlot = menu.slots.get(2);
+        int arrowX = leftPos + (secondInputSlot.x + 16 + resultSlot.x - 10) / 2;
+        int arrowY = topPos + secondInputSlot.y + 3;
+        boolean outOfStock = selectedOffer >= 0 && selectedOffer < menu.getOffers().size()
+                && menu.getOffers().get(selectedOffer).isOutOfStock();
+        graphics.blitSprite(outOfStock ? VANILLA_TRADE_ARROW_OUT_OF_STOCK_SPRITE : VANILLA_TRADE_ARROW_SPRITE, arrowX, arrowY, 10, 9);
     }
 
     @Override
