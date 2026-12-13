@@ -47,10 +47,10 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
     private static final int LIST_FRAME_X = 4;
     private static final int LIST_FRAME_Y = 38;
     private static final int LIST_FRAME_WIDTH = 168;
-    private static final int LIST_FRAME_HEIGHT = 140;
+    private static final int LIST_FRAME_HEIGHT = 134;
     private static final int SCROLLBAR_X = 164;
     private static final int SCROLLBAR_WIDTH = 6;
-    private static final int SCROLLBAR_HEIGHT = MAX_OFFER_BUTTONS * ROW_HEIGHT;
+    private static final int SCROLLBAR_HEIGHT = MAX_OFFER_BUTTONS * ROW_HEIGHT - 2;
     private static final int TEXT_COLOR = 0xFF404040;
     private static final int MUTED_COLOR = 0xFF707070;
     private static final int ROW_MUTED_COLOR = 0xFFC0C0C0;
@@ -66,6 +66,7 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
     private static final Identifier FAVORITE_STAR = texture("favorite_star");
     private static final Identifier FAVORITE_STAR_EMPTY = texture("favorite_star_empty");
     private static final Identifier EXPERIENCE_BAR_CURRENT_SPRITE = Identifier.withDefaultNamespace("container/villager/experience_bar_current");
+    private static final Identifier EXPERIENCE_BAR_RESULT_SPRITE = Identifier.withDefaultNamespace("container/villager/experience_bar_result");
     private static final Identifier TRADE_ARROW_SPRITE = Identifier.withDefaultNamespace("container/villager/trade_arrow");
     private static final Identifier TRADE_ARROW_OUT_OF_STOCK_SPRITE = Identifier.withDefaultNamespace("container/villager/trade_arrow_out_of_stock");
     // 原版把交易箭头烘在这张背景图里，直接裁原版像素而不是自备一份
@@ -93,8 +94,11 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
 
     @Override
     protected void init() {
-        super.init();
+        // Position the slots before the base init: newer versions build the slot widgets inside
+        // init() from the slot coordinates, so arranging them afterwards would leave the items at
+        // the old positions while the frames moved.
         arrangeSlots();
+        super.init();
         createOfferButtons();
         refreshOffers();
 
@@ -196,6 +200,10 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
             graphics.text(font, visibleTitle, rightX + 8, 7, TEXT_COLOR, false);
             if (experienceFill > 0) {
                 graphics.blitSprite(RenderPipelines.GUI_TEXTURED, EXPERIENCE_BAR_CURRENT_SPRITE, 102, 5, 1, 1, rightX + experienceX + 1, 11, experienceFill, 3);
+            }
+            int experienceResultFill = getExperienceResultFill(experienceFill);
+            if (experienceResultFill > 0) {
+                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, EXPERIENCE_BAR_RESULT_SPRITE, 102, 5, 1, 1, rightX + experienceX + 1 + experienceFill, 11, experienceResultFill, 3);
             }
         }
         graphics.text(font, Component.translatable("screen.villagertradingoverhanful.offer_inputs"), rightX + 8, 20, MUTED_COLOR, false);
@@ -570,6 +578,27 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
             return -1;
         }
         return Math.max(0, Math.min(EXPERIENCE_BAR_WIDTH - 2, (menu.getTraderXp() - minimumExperience) * (EXPERIENCE_BAR_WIDTH - 2) / range));
+    }
+
+    // Width of the lighter preview segment that shows the experience the selected trade would add,
+    // matching the vanilla merchant bar's future-progress preview.
+    private int getExperienceResultFill(int currentFill) {
+        int traderLevel = menu.getTraderLevel();
+        if (!menu.showProgressBar() || !VillagerData.canLevelUp(traderLevel)) {
+            return 0;
+        }
+        int minimumExperience = VillagerData.getMinXpPerLevel(traderLevel);
+        int maximumExperience = VillagerData.getMaxXpPerLevel(traderLevel);
+        int range = maximumExperience - minimumExperience;
+        if (range <= 0) {
+            return 0;
+        }
+        int futureXp = menu.getFutureTraderXp();
+        if (futureXp <= 0) {
+            return 0;
+        }
+        int barWidth = EXPERIENCE_BAR_WIDTH - 2;
+        return Math.max(0, Math.min(futureXp * barWidth / range, barWidth - currentFill));
     }
 
     private boolean canAfford(MerchantOffer offer) {
