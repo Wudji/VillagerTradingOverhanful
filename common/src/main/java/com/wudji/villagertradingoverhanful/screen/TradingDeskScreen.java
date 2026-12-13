@@ -68,6 +68,8 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
     private static final Identifier EXPERIENCE_BAR_CURRENT_SPRITE = Identifier.withDefaultNamespace("container/villager/experience_bar_current");
     private static final Identifier TRADE_ARROW_SPRITE = Identifier.withDefaultNamespace("container/villager/trade_arrow");
     private static final Identifier TRADE_ARROW_OUT_OF_STOCK_SPRITE = Identifier.withDefaultNamespace("container/villager/trade_arrow_out_of_stock");
+    // 原版把交易箭头烘在这张背景图里，直接裁原版像素而不是自备一份
+    private static final Identifier VANILLA_VILLAGER_TEXTURE = Identifier.withDefaultNamespace("textures/gui/container/villager.png");
     private static final Identifier SCROLLER_SPRITE = Identifier.withDefaultNamespace("container/villager/scroller");
     private static final Identifier SCROLLER_DISABLED_SPRITE = Identifier.withDefaultNamespace("container/villager/scroller_disabled");
     private static final Identifier SCROLLER_BACKGROUND_SPRITE = Identifier.withDefaultNamespace("widget/scroller_background");
@@ -172,15 +174,13 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
         drawTradeArrow(graphics);
     }
 
-    // 用原版商人界面的箭头精灵，且不依赖是否选中报价
+    // 原版把交易箭头烘在背景图里（深灰 139，浅灰底上才看得见），这里裁同一块，不自绘
     private void drawTradeArrow(GuiGraphicsExtractor graphics) {
         Slot secondInputSlot = menu.slots.get(1);
         Slot resultSlot = menu.slots.get(2);
-        int arrowX = leftPos + (secondInputSlot.x + 16 + resultSlot.x - 10) / 2;
-        int arrowY = topPos + secondInputSlot.y + 3;
-        boolean outOfStock = selectedOffer >= 0 && selectedOffer < menu.getOffers().size()
-                && menu.getOffers().get(selectedOffer).isOutOfStock();
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, outOfStock ? TRADE_ARROW_OUT_OF_STOCK_SPRITE : TRADE_ARROW_SPRITE, arrowX, arrowY, 10, 9);
+        int arrowX = leftPos + (secondInputSlot.x + 16 + resultSlot.x - 22) / 2;
+        int arrowY = topPos + secondInputSlot.y;
+        graphics.blit(RenderPipelines.GUI_TEXTURED, VANILLA_VILLAGER_TEXTURE, arrowX, arrowY, 186.0F, 38.0F, 22, 15, 512, 256);
     }
 
     @Override
