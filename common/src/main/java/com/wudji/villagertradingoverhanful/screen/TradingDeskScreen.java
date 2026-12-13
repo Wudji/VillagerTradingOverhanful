@@ -62,9 +62,8 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
     private static final ResourceLocation EXPERIENCE_TEXTURE = texture("experience_bar_current");
     private static final ResourceLocation TRADE_ARROW_TEXTURE = texture("trade_arrow");
     private static final ResourceLocation TRADE_ARROW_OUT_OF_STOCK_TEXTURE = texture("trade_arrow_out_of_stock");
-    // 原版商人界面的箭头精灵，直接引用原版资源而不是自备一份
-    private static final ResourceLocation VANILLA_TRADE_ARROW_SPRITE = ResourceLocation.withDefaultNamespace("container/villager/trade_arrow");
-    private static final ResourceLocation VANILLA_TRADE_ARROW_OUT_OF_STOCK_SPRITE = ResourceLocation.withDefaultNamespace("container/villager/trade_arrow_out_of_stock");
+    // 原版把交易箭头烘在这张背景图里，直接裁原版像素而不是自备一份
+    private static final ResourceLocation VANILLA_VILLAGER_TEXTURE = ResourceLocation.withDefaultNamespace("textures/gui/container/villager.png");
     private static final ResourceLocation SCROLLER_TEXTURE = texture("scroller");
     private static final ResourceLocation SCROLLER_DISABLED_TEXTURE = texture("scroller_disabled");
     private static final ResourceLocation SCROLLER_BACKGROUND_TEXTURE = texture("scroller_background");
@@ -158,15 +157,13 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
         drawTradeArrow(graphics);
     }
 
-    // 用原版商人界面的箭头精灵，而不是自备贴图
+    // 原版把交易箭头烘在背景图里（深灰 139，浅灰底上才看得见），这里裁同一块，不自绘
     private void drawTradeArrow(GuiGraphics graphics) {
         Slot secondInputSlot = menu.slots.get(1);
         Slot resultSlot = menu.slots.get(2);
-        int arrowX = leftPos + (secondInputSlot.x + 16 + resultSlot.x - 10) / 2;
-        int arrowY = topPos + secondInputSlot.y + 3;
-        boolean outOfStock = selectedOffer >= 0 && selectedOffer < menu.getOffers().size()
-                && menu.getOffers().get(selectedOffer).isOutOfStock();
-        graphics.blitSprite(outOfStock ? VANILLA_TRADE_ARROW_OUT_OF_STOCK_SPRITE : VANILLA_TRADE_ARROW_SPRITE, arrowX, arrowY, 10, 9);
+        int arrowX = leftPos + (secondInputSlot.x + 16 + resultSlot.x - 22) / 2;
+        int arrowY = topPos + secondInputSlot.y;
+        graphics.blit(VANILLA_VILLAGER_TEXTURE, arrowX, arrowY, 186.0F, 38.0F, 22, 15, 512, 256);
     }
 
     @Override
