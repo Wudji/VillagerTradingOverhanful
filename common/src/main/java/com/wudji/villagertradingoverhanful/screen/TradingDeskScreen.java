@@ -81,6 +81,9 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
 
     public TradingDeskScreen(MerchantMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+        // 必须报真实面板尺寸：外部模组（如 JEI）按 imageWidth 判断界面占位，留默认 176 会把它的物品列表压到面板上
+        this.imageWidth = PANEL_WIDTH;
+        this.imageHeight = PANEL_HEIGHT;
         this.inventory = inventory;
     }
 
