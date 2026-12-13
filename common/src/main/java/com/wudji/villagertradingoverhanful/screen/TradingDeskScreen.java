@@ -115,7 +115,7 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
         addRenderableWidget(new VanillaButton(font, rightX + 90, topPos + 66, 75, Component.translatable("screen.villagertradingoverhanful.trade_stack"), button -> beginTrades(TradingDeskPreferences.getBatchLimit())));
 
         amountInput = addRenderableWidget(new EditBox(font, rightX + 11, topPos + 90, 38, 20, Component.translatable("screen.villagertradingoverhanful.amount")));
-        amountInput.setValue("1");
+        amountInput.setValue(Integer.toString(TradingDeskPreferences.getAmount()));
         amountInput.setMaxLength(3);
         amountInput.setHint(Component.translatable("screen.villagertradingoverhanful.amount"));
         amountInput.setTextColor(BUTTON_TEXT_COLOR);
@@ -131,6 +131,14 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
                 addRenderableWidget(cycleButton);
             }
         }
+    }
+
+    @Override
+    public void removed() {
+        if (amountInput != null) {
+            TradingDeskPreferences.setAmount(readAmount());
+        }
+        super.removed();
     }
 
     @Override
@@ -161,16 +169,18 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
         for (Slot slot : menu.slots) {
             drawSlot(graphics, leftPos + slot.x - 1, topPos + slot.y - 1);
         }
+        drawTradeArrow(graphics);
+    }
 
-        if (selectedOffer >= 0 && selectedOffer < menu.getOffers().size()) {
-            MerchantOffer offer = menu.getOffers().get(selectedOffer);
-            Identifier arrowSprite = offer.isOutOfStock() ? TRADE_ARROW_OUT_OF_STOCK_SPRITE : TRADE_ARROW_SPRITE;
-            Slot secondInputSlot = menu.slots.get(1);
-            Slot resultSlot = menu.slots.get(2);
-            int arrowX = leftPos + (secondInputSlot.x + 16 + resultSlot.x - 10) / 2;
-            int arrowY = topPos + secondInputSlot.y + 3;
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, arrowSprite, arrowX, arrowY, 10, 9);
-        }
+    // 用原版商人界面的箭头精灵，且不依赖是否选中报价
+    private void drawTradeArrow(GuiGraphicsExtractor graphics) {
+        Slot secondInputSlot = menu.slots.get(1);
+        Slot resultSlot = menu.slots.get(2);
+        int arrowX = leftPos + (secondInputSlot.x + 16 + resultSlot.x - 10) / 2;
+        int arrowY = topPos + secondInputSlot.y + 3;
+        boolean outOfStock = selectedOffer >= 0 && selectedOffer < menu.getOffers().size()
+                && menu.getOffers().get(selectedOffer).isOutOfStock();
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, outOfStock ? TRADE_ARROW_OUT_OF_STOCK_SPRITE : TRADE_ARROW_SPRITE, arrowX, arrowY, 10, 9);
     }
 
     @Override

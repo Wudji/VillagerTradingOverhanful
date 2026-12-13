@@ -18,6 +18,8 @@ public final class TradingDeskPreferences {
     private static final String LEGACY_FILE_NAME = "villager-trading-desk.properties";
     private static final String FAVORITES_FILE_NAME = "villager-trading-desk-favorites.properties";
     private static final Set<String> FAVORITES = new HashSet<>();
+    private static final int DEFAULT_AMOUNT = 1;
+    private static int amount = DEFAULT_AMOUNT;
 
     private TradingDeskPreferences() {
     }
@@ -39,6 +41,19 @@ public final class TradingDeskPreferences {
         return TradingDeskConfig.HIDE_UNAVAILABLE.get();
     }
 
+    public static int getAmount() {
+        return amount;
+    }
+
+    public static void setAmount(int value) {
+        int clamped = Math.max(1, Math.min(999, value));
+        if (clamped == amount) {
+            return;
+        }
+        amount = clamped;
+        saveFavorites();
+    }
+
     public static boolean isFavorite(String key) {
         return FAVORITES.contains(key);
     }
@@ -58,8 +73,20 @@ public final class TradingDeskPreferences {
         try (InputStream input = Files.newInputStream(file)) {
             properties.load(input);
             addFavorites(properties.getProperty("favorites", ""));
+            readAmount(properties.getProperty("amount"));
         } catch (IOException exception) {
             Constants.LOG.warn("Could not read villager trading desk favorites", exception);
+        }
+    }
+
+    private static void readAmount(String storedAmount) {
+        if (storedAmount == null || storedAmount.isBlank()) {
+            return;
+        }
+        try {
+            amount = Math.max(1, Math.min(999, Integer.parseInt(storedAmount.trim())));
+        } catch (NumberFormatException exception) {
+            amount = DEFAULT_AMOUNT;
         }
     }
 
@@ -93,6 +120,7 @@ public final class TradingDeskPreferences {
     private static void saveFavorites(Path file) {
         Properties properties = new Properties();
         properties.setProperty("favorites", String.join(",", FAVORITES));
+        properties.setProperty("amount", Integer.toString(amount));
         try {
             Files.createDirectories(file.getParent());
             try (OutputStream output = Files.newOutputStream(file)) {
