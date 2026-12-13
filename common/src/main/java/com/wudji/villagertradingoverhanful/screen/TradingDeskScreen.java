@@ -50,7 +50,7 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
     private static final int LIST_FRAME_HEIGHT = 134;
     private static final int SCROLLBAR_X = 164;
     private static final int SCROLLBAR_WIDTH = 6;
-    private static final int SCROLLBAR_HEIGHT = MAX_OFFER_BUTTONS * ROW_HEIGHT - 2;
+    private static final int SCROLLBAR_HEIGHT = MAX_OFFER_BUTTONS * ROW_HEIGHT - 3;
     private static final int TEXT_COLOR = 0xFF404040;
     private static final int MUTED_COLOR = 0xFF707070;
     private static final int ROW_MUTED_COLOR = 0xFFC0C0C0;
@@ -418,7 +418,8 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
             return;
         }
         graphics.itemDecorations(font, base, x, y, base.getCount() == 1 ? "1" : null);
-        graphics.itemDecorations(font, cost, x + 14, y, cost.getCount() == 1 ? "1" : null);
+        String discountedCount = cost.getCount() == 1 ? "1" : String.valueOf(cost.getCount());
+        graphics.text(font, discountedCount, x + 12 + 19 - 2 - font.width(discountedCount), y + 6 + 3, 0xFFFFFFFF, true);
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, DISCOUNT_STRIKETHROUGH_SPRITE, x + 7, y + 12, 9, 2);
     }
 
