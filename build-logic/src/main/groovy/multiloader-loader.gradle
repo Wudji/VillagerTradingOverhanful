@@ -22,6 +22,38 @@ dependencies {
     commonResources(project(path: ':common', configuration: 'commonResources'))
 }
 
+// A target may overlay individual loader sources (targets/<target>/overlay/<loader>/java) for an
+// API break that only affects one Minecraft line. The overlay is merged into one generated
+// directory and compiled there, the overlay copy winning over the shared one.
+final def loaderOverlay = findProperty('target_overlay')
+if (loaderOverlay) {
+    final def loaderOverlayJava = rootProject.file("${loaderOverlay}/${project.name}/java")
+    if (loaderOverlayJava.directory) {
+        final def mergedLoaderJava = layout.buildDirectory.dir('merged/loader-java')
+        final def mergeLoaderJava = tasks.register('mergeTargetLoaderJava', Sync) {
+            from('src/main/java')
+            from(loaderOverlayJava) {
+                include '**/*.java'
+            }
+            into mergedLoaderJava
+            duplicatesStrategy = DuplicatesStrategy.INCLUDE
+        }
+        sourceSets.main.java.setSrcDirs([mergedLoaderJava])
+        tasks.named('compileJava') { dependsOn mergeLoaderJava }
+        tasks.named('sourcesJar') { dependsOn mergeLoaderJava }
+    }
+}
+
+// The common module may merge a per-target source overlay into a generated directory. The loader
+// modules consume that directory through the commonJava configuration, so they have to depend on
+// the producing task explicitly.
+final def commonMerge = project(':common').tasks.matching { it.name == 'mergeTargetJava' }
+tasks.configureEach {
+    if (name in ['compileJava', 'sourcesJar', 'javadoc', 'processResources']) {
+        dependsOn commonMerge
+    }
+}
+
 tasks.named('compileJava', JavaCompile) {
     dependsOn(configurations.commonJava)
     source(configurations.commonJava)

@@ -3,8 +3,13 @@ plugins {
     id 'maven-publish'
 }
 
+// Shared sources live in the repository root; each target keeps its own output tree so builds of
+// different Minecraft versions never overwrite each other (targets/<target>/build/<module>).
+layout.buildDirectory = rootProject.layout.buildDirectory.dir(project.name)
+
+// Artifact name: <mod_id>-<version>-<loader>-<MC range slug>.jar
 base {
-    archivesName = "${mod_id}-${version}-${project.name}-${minecraft_version}"
+    archivesName = "${mod_id}-${version}-${project.name}-${minecraft_version_slug}"
 }
 
 tasks.withType(AbstractArchiveTask).configureEach {
@@ -14,44 +19,74 @@ tasks.withType(AbstractArchiveTask).configureEach {
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(java_version)
     withSourcesJar()
-    withJavadocJar()
 }
 
+// Sources carry Chinese comments: pin UTF-8 so a Windows default (GBK) javac does not fail on
+// unmappable characters.
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// No javadoc: this is not a published library and javadoc stalls the build under Java 25.
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+    options.addStringOption('Xdoclint:none', '-quiet')
+    failOnError = false
+}
+
+def repoRoot = project.projectDir.parentFile
 tasks.withType(Jar).configureEach {
-    from(rootProject.file('LICENSE.txt')) {
-        rename { "${it}_${mod_name}" }
+    if (new File(repoRoot, 'LICENSE.txt').exists()) {
+        from(new File(repoRoot, 'LICENSE.txt')) {
+            rename { "${it}_${mod_name}" }
+        }
     }
 }
 
 jar {
-
     manifest {
         attributes([
                 'Specification-Title'   : mod_name,
                 'Specification-Vendor'  : mod_author,
-                'Specification-Version' : project.version,
+                'Specification-Version' : version,
                 'Implementation-Title'  : project.name,
-                'Implementation-Version': project.version,
+                'Implementation-Version': version,
                 'Implementation-Vendor' : mod_author,
                 'Built-On-Minecraft'    : minecraft_version
         ])
     }
 }
 
+// Gradle hands gradle.properties values back as ISO-8859-1 even though the file is UTF-8, so a
+// non-ASCII value arrives as mojibake. Re-decode such values; a value already above U+00FF was
+// decoded correctly and is left alone.
+String decodeProp(Object value) {
+    String s = String.valueOf(value)
+    if (s.codePoints().anyMatch { int cp -> cp > 0xFF }) {
+        return s
+    }
+    String fixed = new String(s.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1),
+            java.nio.charset.StandardCharsets.UTF_8)
+    return fixed.contains('\uFFFD') ? s : fixed
+}
+
 processResources {
+    filteringCharset = 'UTF-8'
+
     var expandProps = [
             'version'                      : version,
-            'group'                        : project.group, //Else we target the task's group.
+            'group'                        : project.group,
             'minecraft_version'            : minecraft_version,
+            'minecraft_version_slug'       : minecraft_version_slug,
             'minecraft_version_range'      : minecraft_version_range,
             'fabric_version'               : fabric_version,
             'fabric_loader_version'        : fabric_loader_version,
-            'forge_config_api_port_version': forge_config_api_port_version,
+            'forge_config_api_port_version': findProperty('forge_config_api_port_version') ?: '',
             'mod_name'                     : mod_name,
             'mod_author'                   : mod_author,
             'mod_id'                       : mod_id,
             'license'                      : license,
-            'description'                  : project.description,
+            'description'                  : decodeProp(project.description),
             'neoforge_version'             : neoforge_version,
             'credits'                      : credits,
             'java_version'                 : java_version

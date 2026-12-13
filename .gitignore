@@ -20,3 +20,9 @@ hs_err_pid*
 # Common working directory
 run
 /AGENTS.md
+
+# per target build output and vendored compile-only jars
+targets/*/libs
+targets/*/build
+targets/*/.gradle
+targets/*/runs

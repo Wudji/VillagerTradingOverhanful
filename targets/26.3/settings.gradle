@@ -20,8 +20,14 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
+// One target of the 26.x line. The modules below live in the repository root and are shared by
+// every target; this file only points at them. Only this folder and the optional overlay tree
+// differ per Minecraft version.
 rootProject.name = 'VillagerTradingOverhanful-26.3'
-includeBuild('build-logic')
-include('common')
-include('fabric')
-include('neoforge')
+includeBuild('../../build-logic')
+include 'common'
+include 'fabric'
+include 'neoforge'
+project(':common').projectDir = file('../../common')
+project(':fabric').projectDir = file('../../fabric')
+project(':neoforge').projectDir = file('../../neoforge')

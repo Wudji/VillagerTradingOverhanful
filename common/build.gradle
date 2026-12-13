@@ -4,7 +4,15 @@ plugins {
 }
 
 neoForge {
-    neoFormVersion = neo_form_version
+    // Two ways to reach the same patched Minecraft: resolve it through the NeoForge artifact
+    // (which also exposes the NeoForge classes such as ModConfigSpec on the compile classpath),
+    // or pin neo_form_version (pure NeoForm, no NeoForge classes). A target declares which one it
+    // uses through compile_base.
+    if (findProperty('compile_base') == 'neoforge') {
+        version = neoforge_version
+    } else {
+        neoFormVersion = neo_form_version
+    }
     // Automatically enable AccessTransformers if the file exists
     def at = file('src/main/resources/META-INF/accesstransformer.cfg')
     if (at.exists()) {
@@ -13,15 +21,15 @@ neoForge {
 }
 
 dependencies {
-    // Fabric and NeoForge both bundle Fabric Mixin, so it is safe to use it in common
-    // If you need to update, check what version they are using to see what is compatible
-    // https://github.com/neoforged/NeoForge/blob/26.3.x/gradle.properties
-    // https://github.com/FabricMC/fabric-loader/blob/master/gradle.properties#L12
+    // Fabric and NeoForge both bundle Fabric Mixin, so it is safe to use it in common.
     compileOnly('net.fabricmc:sponge-mixin:0.17.3+mixin.0.8.7')
-    // Fabric and NeoForge both bundle MixinExtras, so it is safe to use it in common
+    // Fabric and NeoForge both bundle MixinExtras, so it is safe to use it in common.
     compileOnly(annotationProcessor('io.github.llamalad7:mixinextras-common:0.5.4'))
-    // Forge Config API Port common publication: ModConfigSpec + fml config classes shared by both loaders
-    compileOnly("fuzs.forgeconfigapiport:forgeconfigapiport-common-neoforgeapi:${forge_config_api_port_version}")
+    // Pure-NeoForm targets need the shared ModConfigSpec from the Forge Config API Port common
+    // publication; the NeoForge-resolved base already ships it.
+    if (findProperty('compile_base') != 'neoforge') {
+        compileOnly("fuzs.forgeconfigapiport:forgeconfigapiport-common-neoforgeapi:${forge_config_api_port_version}")
+    }
 }
 
 configurations {
@@ -35,6 +43,29 @@ configurations {
     }
 }
 
+// A target may overlay individual source files (targets/<target>/overlay). The overlay is merged
+// into a generated source directory so the overlaid file replaces the shared one; the loader
+// modules compile the merged tree through the commonJava artifact below.
+def targetOverlay = findProperty('target_overlay')
+if (targetOverlay) {
+    def overlayRoot = rootProject.file(targetOverlay)
+    if (new File(overlayRoot, 'common/java').directory) {
+        def mergedJava = layout.buildDirectory.dir('merged/java')
+        def mergeJava = tasks.register('mergeTargetJava', Sync) {
+            from('src/main/java')
+            from(new File(overlayRoot, 'common/java')) {
+                include '**/*.java'
+            }
+            into mergedJava
+            // later entries win, so the overlay copy replaces the shared one
+            duplicatesStrategy = DuplicatesStrategy.INCLUDE
+        }
+        sourceSets.main.java.setSrcDirs([mergedJava])
+        tasks.named('compileJava') { dependsOn mergeJava }
+        tasks.named('sourcesJar') { dependsOn mergeJava }
+    }
+}
+
 artifacts {
     commonJava sourceSets.main.java.sourceDirectories.singleFile
     commonResources sourceSets.main.resources.sourceDirectories.singleFile
@@ -42,15 +73,13 @@ artifacts {
 
 // Implement mcgradleconventions loader attribute
 def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
-['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { variant ->
-    configurations.named(variant) {
-        attributes {
-            attribute(loaderAttribute, 'common')
-        }
+configurations.matching { it.name in ['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'] }.configureEach {
+    attributes {
+        attribute(loaderAttribute, 'common')
     }
 }
 sourceSets.configureEach {
-    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant->
+    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant ->
         configurations.named(variant) {
             attributes {
                 attribute(loaderAttribute, 'common')
