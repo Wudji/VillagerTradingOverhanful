@@ -156,15 +156,13 @@ public class TradingDeskScreen extends AbstractContainerScreen<MerchantMenu> {
         drawTradeArrow(graphics);
     }
 
-    // 原版商人界面的箭头精灵：普通 (15,171)、售罄 (25,171)，10x9
+    // 原版把交易箭头烘在背景图里（深灰 139，浅灰底上才看得见），这里裁同一块，不自绘
     private void drawTradeArrow(GuiGraphics graphics) {
         Slot secondInputSlot = menu.slots.get(1);
         Slot resultSlot = menu.slots.get(2);
-        int arrowX = leftPos + (secondInputSlot.x + 16 + resultSlot.x - 10) / 2;
-        int arrowY = topPos + secondInputSlot.y + 3;
-        boolean outOfStock = selectedOffer >= 0 && selectedOffer < menu.getOffers().size()
-                && menu.getOffers().get(selectedOffer).isOutOfStock();
-        graphics.blit(VANILLA_VILLAGER_TEXTURE, arrowX, arrowY, 0, outOfStock ? 25.0F : 15.0F, 171.0F, 10, 9, 512, 256);
+        int arrowX = leftPos + (secondInputSlot.x + 16 + resultSlot.x - 22) / 2;
+        int arrowY = topPos + secondInputSlot.y;
+        graphics.blit(VANILLA_VILLAGER_TEXTURE, arrowX, arrowY, 0, 186.0F, 38.0F, 22, 15, 512, 256);
     }
 
     @Override
